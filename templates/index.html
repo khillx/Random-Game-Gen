@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>What Should I Play?</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/gamecard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/filters.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/button.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/modal.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/signin_signout.css') }}">
+</head>
+
+<body>
+    <header>
+        <h1 class="page-title">What Should I Play?</h1>
+        <div class="header-button">
+            <button onclick="window.location.href='{{ url_for('index') }}'">Home</button>
+            <button onclick="window.location.href='{{ url_for('trending_page') }}'">What's Trending?</button>
+            <button onclick="window.location.href='{{ url_for('auth.logout') }}'">Logout</button>
+            <button class="profile-btn" onclick="openProfile()">Profile</button>
+        </div>
+    </header>
+
+    <div style="max-width: 4000px; margin: 0.7rem 0 0.7rem 0; padding: 0 1rem;">
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <input type="text" id="searchInput" placeholder="Search for games by name..."
+                onkeypress="if(event.key==='Enter') searchGame()"
+                style="flex: 0.7; padding: 0.5rem; font-size: 1rem; border: 2px solid #ddd; border-radius: 8px;">
+            <button onclick="searchGame()"
+                style="padding: 0.75rem 2rem; background: rgb(62, 81, 115); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">
+                Search
+            </button>
+            <button onclick="clearSearch()"
+                style="padding: 0.75rem 1.5rem; background: #666; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">
+                Clear
+            </button>
+        </div>
+        <div id="searchResults" style="margin-top: 1rem; display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h3 id="searchResultsHeader" style="margin: 0;"></h3>
+            </div>
+            <div id="searchResultsGrid" style="display: grid; 
+                        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); 
+                        gap: 1rem; 
+                        max-height: 800px; /* increase from 400px */
+                        overflow-y: auto;">
+            </div>
+        </div>
+    </div>
+
+    <main>
+        <section class="gamecard">
+            <div class="game-title" id="game-title"></div>
+            <img src="//:0" class="game-image" id="game-image">
+            <div class="game-description" id="game-description"> </div>
+            <div class="game-info" id="game-info"> </div>
+            <div class="game-button">
+                <button onclick="getRandomGame()">Random Game</button>
+                <button onclick="getRandomGame()">Next Game</button>
+                <button onclick="markPlayed()">I Played This</button>
+                <button onclick="openRateModal()">Rate & Review</button>
+            </div>
+        </section>
+        <section class="filters">
+            <h3>Filter by...</h3>
+            <label><input type="checkbox" name="genre" value="Action"> Action</label>
+            <label><input type="checkbox" name="genre" value="Adventure"> Adventure</label>
+            <label><input type="checkbox" name="genre" value="Animation"> Animation</label>
+            <label><input type="checkbox" name="genre" value="Casual"> Casual</label>
+            <label><input type="checkbox" name="genre" value="Education"> Education</label>
+            <label><input type="checkbox" name="genre" value="Gore"> Gore</label>
+            <label><input type="checkbox" name="genre" value="Indie"> Indie</label>
+            <label><input type="checkbox" name="genre" value="Racing"> Racing</label>
+            <label><input type="checkbox" name="genre" value="RPG"> RPG</label>
+            <label><input type="checkbox" name="genre" value="Sports"> Sports</label>
+            <label><input type="checkbox" name="genre" value="Indie"> Indie</label>
+            <label><input type="checkbox" name="genre" value="RPG"> RPG</label>
+            <label><input type="checkbox" name="genre" value="Strategy"> Strategy</label>
+            <label><input type="checkbox" name="genre" value="Violent"> Violent</label>
+
+            <label>____</label>
+            <label>Developer</label>
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                <label style="margin: 0;">Name:</label>
+                <input type="text" id="filter-developer" placeholder="Enter developer name..." style="flex: 1;">
+            </div>
+
+            <label>Release Date</label>
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                <label style="margin: 0;">Before:</label>
+                <input type="date" id="filter-release-from">
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                <label for="filter-review" style="margin: 0; white-space: nowrap;">Review Score:</label>
+                <select id="filter-review" style="flex: 1;">
+                    <option value="">Any</option>
+                    <option value="Overwhelmingly Positive">Overwhelmingly Positive</option>
+                    <option value="Very Positive">Very Positive</option>
+                    <option value="Positive">Positive</option>
+                    <option value="Mostly Positive">Mostly Positive</option>
+                    <option value="Mixed">Mixed</option>
+                    <option value="Mostly Negative">Mostly Negative</option>
+                    <option value="Negative">Negative</option>
+                    <option value="Very Negative">Very Negative</option>
+                    <option value="Overwhelmingly Negative">Overwhelmingly Negative</option>
+                    <option value="No Reviews">No Reviews</option>
+                </select>
+            </div>
+
+            <div class="filter-button">
+                <button onclick="applyFilters()">Apply Filter(s)</button>
+                <button onclick="resetFilters()">Reset Filter(s)</button>
+            </div>
+        </section>
+    </main>
+
+    <div id="rate-modal" class="modal">
+        <div class="modal-content">
+            <h2>Rate & Review <span id="modal-game-title"></span></h2>
+            <h3>How would you rate this game?</h3>
+            <div class="stars-container">
+                <span onclick="setRating(1)" class="star">★</span>
+                <span onclick="setRating(2)" class="star">★</span>
+                <span onclick="setRating(3)" class="star">★</span>
+                <span onclick="setRating(4)" class="star">★</span>
+                <span onclick="setRating(5)" class="star">★</span>
+            </div>
+            <h3>Write a Review (Optional)</h3>
+            <textarea class="review-text" id="modal-review-text" placeholder="Share your thoughts..."></textarea>
+            <button class="modal-btn" onclick="submitRating()">Submit Rating</button>
+            <button class="close-btn" onclick="closeRateModal()">Close</button>
+            <p id="modal-status"></p>
+        </div>
+    </div>
+
+    <div id="profile-modal" class="modal">
+        <div class="modal-content profile-modal">
+            <div class="modal-header">
+                <h2>Game Preferences</h2>
+                <span class="close" onclick="closeProfile()">×</span>
+            </div>
+
+            <div class="modal-body">
+                <p class="subtitle">Choose your favorite genres — we personalize every recommendation for you.</p>
+
+                <div class="genre-grid">
+                    <label class="genre-label"><input type="checkbox" value="Action"><span
+                            class="checkmark">Action</span></label>
+                    <label class="genre-label"><input type="checkbox" value="Adventure"><span
+                            class="checkmark">Adventure</span></label>
+                    <label class="genre-label"><input type="checkbox" value="Animation"><span
+                            class="checkmark">Animation</span></label>
+                    <label class="genre-label"><input type="checkbox" value="Casual"><span
+                            class="checkmark">Casual</span></label>
+                    <label class="genre-label"><input type="checkbox" value="Education"><span
+                            class="checkmark">Education</span></label>
+                    <label class="genre-label"><input type="checkbox" value="Gore"><span
+                            class="checkmark">Gore</span></label>
+                    <label class="genre-label"><input type="checkbox" value="Indie"><span
+                            class="checkmark">Indie</span></label>
+                    <label class="genre-label"><input type="checkbox" value="Racing"><span
+                            class="checkmark">Racing</span></label>
+                    <label class="genre-label"><input type="checkbox" value="RPG"><span
+                            class="checkmark">RPG</span></label>
+                    <label class="genre-label"><input type="checkbox" value="Sports"><span
+                            class="checkmark">Sports</span></label>
+                    <label class="genre-label"><input type="checkbox" value="Strategy"><span
+                            class="checkmark">Strategy</span></label>
+                    <label class="genre-label"><input type="checkbox" value="Violent"><span
+                            class="checkmark">Violent</span></label>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="save-btn" onclick="savePreferences()">Save Preferences</button>
+                    <button class="cancel-btn" onclick="closeProfile()">Cancel</button>
+                </div>
+
+                <div class="saved-notice" id="pref-saved-notice">Saved successfully!</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentGame = null;
+        let currentRating = 0;
+        let playedGames = JSON.parse(localStorage.getItem("played") || "[]");
+        let reviews = JSON.parse(localStorage.getItem("reviews") || "{}");
+        let user = JSON.parse(localStorage.getItem("user") || "{}");
+
+        async function getRandomGame() {
+            try {
+                const res = await fetch("/game/random");
+                const game = await res.json();
+                if (game.error) {
+                    alert("Error: " + game.error);
+                    return;
+                }
+                currentGame = game;
+                displayGame(game);
+            } catch (err) {
+                console.error(err);
+                alert("Failed to load game");
+            }
+        }
+
+        async function getFilteredGame() {
+            const genres = Array.from(document.querySelectorAll('input[name="genre"]:checked'))
+                .map(cb => cb.value);
+            const developer = document.getElementById('filter-developer').value.trim();
+            const release_before = document.getElementById('filter-release-from').value;
+            const review = document.getElementById('filter-review').value;
+
+            const params = new URLSearchParams();
+            genres.forEach(g => params.append('genre', g));
+            if (developer) params.set('developer', developer);
+            if (release_before) params.set('release_before', release_before);
+            if (review && review !== 'Any') params.set('review', review);
+
+            try {
+                const res = await fetch(`/game/random?${params.toString()}`);
+                const game = await res.json();
+
+                if (game.error) {
+                    alert("No games match your filters – try loosening them!");
+                    return;
+                }
+                currentGame = game;
+                displayGame(game);
+            } catch (err) {
+                console.error(err);
+                alert("Failed to load filtered game");
+            }
+        }
+
+        function displayGame(game) {
+            document.getElementById("game-title").textContent = game.name || "Unknown Game";
+            document.getElementById("game-image").src = game.header_image_url || game.header_image || game.image || "";
+            document.getElementById("game-description").innerHTML = `<p>${game.short_description || "No description available."}</p>`;
+            document.getElementById("game-info").innerHTML = `
+    <p><strong>Price:</strong> ${game.is_free ? 'Free' : (game.price ? `$${game.price}` : 'N/A')}</p>
+    <p><strong>Reviews:</strong> ${game.review_summary || "N/A"}</p>
+    <p><strong>Release Date:</strong> ${game.release_date || "Unknown"}</p>
+    <p><strong>Genres:</strong> ${Array.isArray(game.genres) ? game.genres.join(", ") : game.genres || "N/A"}</p>
+    ${game.metacritic_score ? `<p><strong>Metacritic Score:</strong> ${game.metacritic_score}</p>` : ''}
+    `;
+
+            const saved = reviews[game.app_id || game.appid];
+            const statusEl = document.getElementById("modal-status");
+            if (statusEl) statusEl.textContent = saved ? `You rated this ${saved.rating} stars` : "";
+        }
+
+        function markPlayed() {
+            if (!currentGame) {
+                alert("No game loaded!");
+                return;
+            }
+            if (!playedGames.includes(currentGame.appid)) {
+                playedGames.push(currentGame.appid);
+                localStorage.setItem("played", JSON.stringify(playedGames));
+            }
+            alert(`"${currentGame.name}" marked as played!`);
+        }
+
+        function openRateModal() {
+            if (!currentGame) {
+                alert("No game loaded!");
+                return;
+            }
+            document.getElementById("modal-game-title").textContent = currentGame.name;
+            document.getElementById("rate-modal").style.display = "flex";
+            resetStars();
+
+            const saved = reviews[currentGame.appid];
+            if (saved) {
+                setRating(saved.rating || 0);
+                document.getElementById("modal-review-text").value = saved.text || "";
+            } else {
+                document.getElementById("modal-review-text").value = "";
+            }
+        }
+
+        function closeRateModal() {
+            document.getElementById("rate-modal").style.display = "none";
+        }
+
+        function setRating(rating) {
+            currentRating = rating;
+            document.querySelectorAll("#rate-modal .star").forEach((star, i) => {
+                star.style.color = i < rating ? "#ffd700" : "#666";
+            });
+        }
+
+        function resetStars() {
+            currentRating = 0;
+            document.querySelectorAll("#rate-modal .star").forEach(s => s.style.color = "#666");
+        }
+
+        function submitRating() {
+            if (currentRating === 0) {
+                alert("Please select a star rating!");
+                return;
+            }
+            const text = document.getElementById("modal-review-text").value.trim();
+            reviews[currentGame.appid] = { rating: currentRating, text };
+            localStorage.setItem("reviews", JSON.stringify(reviews));
+            document.getElementById("modal-status").textContent = "Thank you! Rating saved.";
+            markPlayed();
+        }
+
+        async function markPlayed() {
+            if (!currentGame) return alert("No game loaded!");
+
+            await fetch("/api/mark_played", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ appid: currentGame.appid || currentGame.app_id })
+            });
+
+            alert(`"${currentGame.name}" added to your played games!`);
+        }
+
+        async function submitRating() {
+            if (currentRating === 0) return alert("Please select a rating!");
+
+            const review = document.getElementById("modal-review-text").value.trim();
+
+            await fetch("/api/submit_rating", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    appid: currentGame.appid || currentGame.app_id,
+                    rating: currentRating,
+                    review: review || null
+                })
+            });
+
+            document.getElementById("modal-status").textContent = "Rating saved to your account!";
+            closeRateModal();
+        }
+
+        async function savePreferences() {
+            const genres = Array.from(document.querySelectorAll('#profile-modal input[type="checkbox"]:checked'))
+                .map(cb => cb.value);
+
+            await fetch("/api/save_preferences", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ genres })
+            });
+
+            document.getElementById("pref-saved-notice").classList.add("show");
+            setTimeout(() => document.getElementById("pref-saved-notice").classList.remove("show"), 3000);
+        }
+
+        function applyFilters() { alert("Filters applied"); getFilteredGame(); }
+        function resetFilters() { document.querySelectorAll("input[type=checkbox]").forEach(cb => cb.checked = false); }
+
+        function openProfile() { document.getElementById("profile-modal").style.display = "flex"; }
+        function closeProfile() { document.getElementById("profile-modal").style.display = "none"; }
+
+        async function searchGame() {
+            const query = document.getElementById('searchInput').value.trim();
+
+            if (!query) {
+                alert('Please enter a search term');
+                return;
+            }
+
+            try {
+                const res = await fetch(`/search/api?q=${encodeURIComponent(query)}`);
+                const data = await res.json();
+
+                if (data.error) {
+                    alert("No games found for: " + query);
+                    return;
+                }
+
+                displaySearchResults(data);
+            } catch (err) {
+                console.error(err);
+                alert("Failed to search for games");
+            }
+        }
+
+        function displaySearchResults(data) {
+            const resultsContainer = document.getElementById('searchResults');
+            const resultsHeader = document.getElementById('searchResultsHeader');
+            const resultsGrid = document.getElementById('searchResultsGrid');
+
+            resultsHeader.textContent = `Found ${data.count} result(s) for "${data.query}"`;
+            resultsHeader.style.color = "white";
+
+            if (data.results.length === 0) {
+                resultsGrid.innerHTML = '<p style="text-align: center; color: white; padding: 2rem;">No games found. Try a different search term.</p>';
+                resultsContainer.style.display = 'block';
+                return;
+            }
+
+            resultsGrid.innerHTML = data.results.map(game => `
+            <div onclick="selectSearchResult(${game.app_id})" 
+                style="background: white; border-radius: 8px; overflow: hidden; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.1); transition: transform 0.2s;"
+                onmouseover="this.style.transform='translateY(-4px)'"
+                onmouseout="this.style.transform='translateY(0)'">
+                <img src="${game.header_image_url || 'https://via.placeholder.com/460x215?text=No+Image'}" 
+                    alt="${game.name}"
+                    style="width: 100%; height: 120px; object-fit: cover;"
+                    onerror="this.src='https://via.placeholder.com/460x215?text=No+Image'">
+                <div style="padding: 0.75rem;">
+                    <div style="font-weight: bold; font-size: 0.9rem; margin-bottom: 0.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${game.name}</div>
+                    <div style="font-size: 0.75rem; color: #666; margin-bottom: 0.25rem;">${game.developer || 'Unknown'}</div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem;">
+                        <span style="color: #4CAF50; font-weight: bold;">
+                            ${game.is_free ? 'Free' : (game.price ? `$${game.price}` : 'N/A')}
+                        </span>
+                        <span style="color: #ff9800;">
+                            ${game.metacritic_score ? `⭐ ${game.metacritic_score}` : ''}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+
+            resultsContainer.style.display = 'block';
+
+            document.querySelector('main').style.display = 'none';
+        }
+
+        async function selectSearchResult(appId) {
+            try {
+                const res = await fetch(`/search/api?q=${appId}`);
+                const data = await res.json();
+
+                if (data.results && data.results.length > 0) {
+                    const game = data.results[0];
+                    currentGame = game;
+                    displayGame(game);
+                    clearSearch();
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Failed to load game details");
+            }
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('searchResults').style.display = 'none';
+            document.getElementById('searchResultsGrid').innerHTML = '';
+            document.querySelector('main').style.display = 'block';
+        }
+
+        window.onload = () => {
+            getRandomGame();
+        };
+    </script>

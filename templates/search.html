@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Games</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/gamecard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/filters.css') }}">
+    <style>
+        .search-container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: #4CAF50;
+        }
+
+        .search-btn {
+            padding: 0.75rem 2rem;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        .search-btn:hover {
+            background: #45a049;
+        }
+
+        .filters {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background: #f5f5f5;
+            border-radius: 8px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .filter-group label {
+            font-size: 0.875rem;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .filter-group select,
+        .filter-group input {
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .results-header {
+            margin-bottom: 1rem;
+            font-size: 1.25rem;
+            color: #333;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .game-card {
+            background: rgb(133, 180, 226);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+        }
+
+        .game-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .game-card img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+        }
+
+        .game-info {
+            padding: 1rem;
+        }
+
+        .game-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            color: #333;
+        }
+
+        .game-description {
+            font-size: 0.875rem;
+            color: #666;
+            margin-bottom: 0.5rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .game-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.875rem;
+        }
+
+        .game-price {
+            font-weight: bold;
+            color: #4CAF50;
+        }
+
+        .game-rating {
+            color: #ff9800;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 3rem;
+            color: #666;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="search-container">
+        <h1>Search Games</h1>
+
+        <!-- Search Bar -->
+        <div class="search-bar">
+            <input type="text" id="searchInput" class="search-input"
+                placeholder="Search for games by name, developer, or publisher..."
+                value="{{ request.args.get('q', '') }}">
+            <button class="search-btn" onclick="performSearch()">Search</button>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters">
+            <div class="filter-group">
+                <label for="genreFilter">Genre</label>
+                <select id="genreFilter" multiple>
+                    <option value="">All Genres</option>
+                    {% for genre in genres %}
+                    <option value="{{ genre.id }}">{{ genre.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="minPrice">Min Price ($)</label>
+                <input type="number" id="minPrice" min="0" step="0.01" placeholder="0.00">
+            </div>
+
+            <div class="filter-group">
+                <label for="maxPrice">Max Price ($)</label>
+                <input type="number" id="maxPrice" min="0" step="0.01" placeholder="Any">
+            </div>
+
+            <div class="filter-group">
+                <label for="isFree">Free Games Only</label>
+                <input type="checkbox" id="isFree">
+            </div>
+
+            <div class="filter-group">
+                <label for="platformFilter">Platform</label>
+                <select id="platformFilter">
+                    <option value="">All Platforms</option>
+                    <option value="windows">Windows</option>
+                    <option value="mac">Mac</option>
+                    <option value="linux">Linux</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="resultsContainer">
+            <div class="results-header" id="resultsHeader"></div>
+            <div class="results-grid" id="resultsGrid"></div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('searchInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                performSearch();
+            }
+        });
+
+        function performSearch() {
+            const query = document.getElementById('searchInput').value.trim();
+
+            if (!query) {
+                alert('Please enter a search term');
+                return;
+            }
+
+            const params = new URLSearchParams();
+            params.append('q', query);
+
+            const genres = Array.from(document.getElementById('genreFilter').selectedOptions)
+                .map(opt => opt.value)
+                .filter(v => v);
+            genres.forEach(g => params.append('genre', g));
+
+            const minPrice = document.getElementById('minPrice').value;
+            if (minPrice) params.append('min_price', minPrice);
+
+            const maxPrice = document.getElementById('maxPrice').value;
+            if (maxPrice) params.append('max_price', maxPrice);
+
+            const isFree = document.getElementById('isFree').checked;
+            if (isFree) params.append('is_free', 'true');
+
+            const platform = document.getElementById('platformFilter').value;
+            if (platform) params.append('platform', platform);
+
+            document.getElementById('resultsHeader').textContent = 'Searching...';
+            document.getElementById('resultsGrid').innerHTML = '<div class="loading">Loading results...</div>';
+
+            fetch(`/search/api?${params.toString()}`)
+                .then(response => response.json())
+                .then(data => {
+                    displayResults(data);
+                })
+                .catch(error => {
+                    console.error('Search error:', error);
+                    document.getElementById('resultsGrid').innerHTML =
+                        '<div class="no-results">An error occurred. Please try again.</div>';
+                });
+        }
+
+        function displayResults(data) {
+            const header = document.getElementById('resultsHeader');
+            const grid = document.getElementById('resultsGrid');
+
+            header.textContent = `Found ${data.count} result(s) for "${data.query}"`;
+
+            if (data.results.length === 0) {
+                grid.innerHTML = '<div class="no-results">No games found. Try a different search term.</div>';
+                return;
+            }
+
+            grid.innerHTML = data.results.map(game => `
+                <div class="game-card">
+                    <img src="${game.header_image_url || 'https://via.placeholder.com/460x215?text=No+Image'}" 
+                         alt="${game.name}"
+                         onerror="this.src='https://via.placeholder.com/460x215?text=No+Image'">
+                    <div class="game-info">
+                        <div class="game-title">${game.name}</div>
+                        <div class="game-description">${game.short_description || 'No description available'}</div>
+                        <div class="game-meta">
+                            <span class="game-price">
+                                ${game.is_free ? 'Free' : (game.price ? `$${game.price}` : 'N/A')}
+                            </span>
+                            <span class="game-rating">
+                                ${game.metacritic_score ? `⭐ ${game.metacritic_score}` : ''}
+                            </span>
+                        </div>
+                        <div style="margin-top: 0.5rem; font-size: 0.75rem; color: #999;">
+                            ${game.developer || 'Unknown Developer'}
+                        </div>
+                        <a href="${game.store_url}" target="_blank" style="display: inline-block; margin-top: 0.5rem; color: #4CAF50; text-decoration: none;">
+                            View on Steam →
+                        </a>
+                    </div>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+
+</html>
